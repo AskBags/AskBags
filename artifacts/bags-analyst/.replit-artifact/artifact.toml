@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI Bags Market Analyst"
+version = "1.0.0"
+id = "artifacts/bags-analyst"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18859
+
+[services.development]
+run = "pnpm --filter @workspace/bags-analyst run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bags-analyst", "run", "build" ]
+publicDir = "artifacts/bags-analyst/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18859"
+BASE_PATH = "/"

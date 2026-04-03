@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "K98f-wIPpq-fdyhy9ep0D"
+uri = "file://artifacts/bags-analyst/public/logo.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "UGqYLgloBBTemG4KBdai1"
+uri = "file://artifacts/bags-analyst/public/favicon.png"
+type = "image"
+title = "generated_image"

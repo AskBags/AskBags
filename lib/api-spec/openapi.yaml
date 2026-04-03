@@ -1,0 +1,546 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: openai
+    description: OpenAI AI chat operations
+  - name: bags
+    description: Bags token market data and analytics
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ── OpenAI Conversations ────────────────────────────────────────────────────
+  /openai/conversations:
+    get:
+      operationId: listOpenaiConversations
+      tags: [openai]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiConversation"
+    post:
+      operationId: createOpenaiConversation
+      tags: [openai]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOpenaiConversationBody"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversation"
+
+  /openai/conversations/{id}:
+    get:
+      operationId: getOpenaiConversation
+      tags: [openai]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+    delete:
+      operationId: deleteOpenaiConversation
+      tags: [openai]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+
+  /openai/conversations/{id}/messages:
+    get:
+      operationId: listOpenaiMessages
+      tags: [openai]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenaiMessage"
+    post:
+      operationId: sendOpenaiMessage
+      tags: [openai]
+      summary: Send a text message and receive a streaming text response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendOpenaiMessageBody"
+      responses:
+        "200":
+          description: SSE stream of assistant text chunks
+          content:
+            text/event-stream: {}
+
+  # ── Bags Market Data ────────────────────────────────────────────────────────
+  /bags/tokens:
+    get:
+      operationId: listBagsTokens
+      tags: [bags]
+      summary: List trending Bags tokens with live market data
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of tokens with market data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BagsToken"
+
+  /bags/tokens/{symbol}:
+    get:
+      operationId: getBagsToken
+      tags: [bags]
+      summary: Get detailed token info with price history
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Detailed token data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BagsTokenDetail"
+        "404":
+          description: Token not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenaiError"
+
+  /bags/analytics/summary:
+    get:
+      operationId: getBagsMarketSummary
+      tags: [bags]
+      summary: Get market-wide summary stats
+      responses:
+        "200":
+          description: Market summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BagsMarketSummary"
+
+  /bags/analytics/trending:
+    get:
+      operationId: getBagsTrending
+      tags: [bags]
+      summary: Get top trending tokens by momentum
+      responses:
+        "200":
+          description: Trending tokens list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BagsTrendingToken"
+
+  /bags/analytics/alerts:
+    get:
+      operationId: getBagsAlerts
+      tags: [bags]
+      summary: Get recent price movement alerts
+      responses:
+        "200":
+          description: List of market alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BagsAlert"
+
+  /bags/analyze:
+    post:
+      operationId: analyzeBagsToken
+      tags: [bags]
+      summary: Ask AI to analyze a token or market question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeBagsTokenBody"
+      responses:
+        "200":
+          description: SSE stream of AI analysis
+          content:
+            text/event-stream: {}
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    # OpenAI Schemas
+    OpenaiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - createdAt
+    OpenaiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+    CreateOpenaiConversationBody:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+    SendOpenaiMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+    OpenaiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/OpenaiMessage"
+      required:
+        - id
+        - title
+        - createdAt
+        - messages
+    OpenaiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # Bags Market Schemas
+    BagsToken:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        priceChange1h:
+          type: number
+        priceChange24h:
+          type: number
+        volume24h:
+          type: number
+        marketCap:
+          type: number
+        liquidity:
+          type: number
+        holders:
+          type: integer
+        sentiment:
+          type: string
+        logo:
+          type: ["string", "null"]
+      required:
+        - symbol
+        - name
+        - price
+        - priceChange1h
+        - priceChange24h
+        - volume24h
+        - marketCap
+        - liquidity
+        - holders
+        - sentiment
+
+    BagsPricePoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        price:
+          type: number
+        volume:
+          type: number
+      required:
+        - timestamp
+        - price
+        - volume
+
+    BagsTokenDetail:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        priceChange1h:
+          type: number
+        priceChange24h:
+          type: number
+        volume24h:
+          type: number
+        marketCap:
+          type: number
+        liquidity:
+          type: number
+        holders:
+          type: integer
+        sentiment:
+          type: string
+        logo:
+          type: ["string", "null"]
+        priceHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/BagsPricePoint"
+        aiInsight:
+          type: string
+      required:
+        - symbol
+        - name
+        - price
+        - priceChange1h
+        - priceChange24h
+        - volume24h
+        - marketCap
+        - liquidity
+        - holders
+        - sentiment
+        - priceHistory
+        - aiInsight
+
+    BagsMarketSummary:
+      type: object
+      properties:
+        totalTokens:
+          type: integer
+        totalMarketCap:
+          type: number
+        totalVolume24h:
+          type: number
+        bullishCount:
+          type: integer
+        bearishCount:
+          type: integer
+        neutralCount:
+          type: integer
+        topGainer:
+          type: string
+        topGainerChange:
+          type: number
+        topLoser:
+          type: string
+        topLoserChange:
+          type: number
+        marketMood:
+          type: string
+        aiSummary:
+          type: string
+      required:
+        - totalTokens
+        - totalMarketCap
+        - totalVolume24h
+        - bullishCount
+        - bearishCount
+        - neutralCount
+        - topGainer
+        - topGainerChange
+        - topLoser
+        - topLoserChange
+        - marketMood
+        - aiSummary
+
+    BagsTrendingToken:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        priceChange1h:
+          type: number
+        volume24h:
+          type: number
+        momentumScore:
+          type: number
+        pattern:
+          type: string
+      required:
+        - symbol
+        - name
+        - price
+        - priceChange1h
+        - volume24h
+        - momentumScore
+        - pattern
+
+    BagsAlert:
+      type: object
+      properties:
+        id:
+          type: string
+        symbol:
+          type: string
+        type:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+        priceChange:
+          type: number
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - symbol
+        - type
+        - message
+        - severity
+        - priceChange
+        - timestamp
+
+    AnalyzeBagsTokenBody:
+      type: object
+      properties:
+        query:
+          type: string
+        symbol:
+          type: ["string", "null"]
+        conversationId:
+          type: ["integer", "null"]
+      required:
+        - query
